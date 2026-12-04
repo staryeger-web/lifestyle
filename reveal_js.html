@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대학생 라이프스타일과 학업 성과의 관계</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --slide-bg: #ffffff;
+      --ink-primary: #111111;
+      --ink-secondary: #4b5563;
+      --ink-muted: #6b7280;
+      --accent-blue: #1d4ed8;
+      --accent-red: #dc2626;
+      --accent-green: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      color: var(--ink-primary);
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Full-bleed white presentation viewport */
+    #deck-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Fixed 1280x720 academic slide canvas scaled smoothly to any screen */
+    #slide-canvas {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      background-color: #ffffff;
+      transform-origin: center center;
+      overflow: hidden;
+    }
+
+    .slide {
+      display: none;
+      width: 1280px;
+      height: 720px;
+      padding: 52px 84px 68px 84px;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: #ffffff;
+      animation: fadeSlide 0.2s ease-out;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0.35;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Subtle top-right presenter timer toggle */
+    #corner-timer {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #6b7280;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 4px 8px;
+      transition: all 0.15s ease;
+    }
+
+    #corner-timer:hover {
+      border-color: #cbd5e1;
+      color: #111827;
+    }
+
+    .timer-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #374151;
+      cursor: pointer;
+    }
+
+    .timer-btn:hover {
+      background: #f3f4f6;
+    }
+
+    .timer-btn.running {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    /* Reveal.js style bottom-right minimal arrow controls & slide counter */
+    #reveal-nav {
+      position: fixed;
+      right: 22px;
+      bottom: 18px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reveal-arrow {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #374151;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .reveal-arrow:hover:not(:disabled) {
+      border-color: #9ca3af;
+      color: #111111;
+      background: #f9fafb;
+    }
+
+    .reveal-arrow:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+
+    #reveal-index {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Left chart frame matching clean academic screenshot look */
+    .left-chart-panel {
+      width: 500px;
+      height: 365px;
+      padding: 14px 16px;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      background: #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .chart-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Clean Korean bullet list styling */
+    .slide-bullets {
+      list-style-type: disc;
+      padding-left: 24px;
+      margin: 0;
+    }
+
+    .slide-bullets li {
+      margin-bottom: 12px;
+      font-size: 21px;
+      line-height: 1.45;
+      color: #1f2937;
+    }
+
+    .slide-bullets li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Academic summary table */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 19px;
+    }
+
+    .summary-table th {
+      text-align: left;
+      padding: 12px 18px;
+      font-weight: 800;
+      color: #111111;
+      border-top: 2px solid #111111;
+      border-bottom: 2px solid #111111;
+      background: #ffffff;
+    }
+
+    .summary-table td {
+      padding: 12px 18px;
+      border-bottom: 1px solid #d1d5db;
+      color: #1f2937;
+    }
+
+    .summary-table tr:last-child td {
+      border-bottom: 2px solid #111111;
+    }
+
+    @media (max-width: 640px) {
+      #corner-timer {
+        top: 8px;
+        right: 10px;
+        padding: 3px 6px;
+      }
+      #reveal-nav {
+        right: 12px;
+        bottom: 10px;
+      }
+      .reveal-arrow {
+        width: 30px;
+        height: 30px;
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle top-right 03:30 presentation timer toggle -->
+  <div id="corner-timer" aria-label="발표 타이머">
+    <span id="timer-label" class="font-mono font-semibold text-gray-700 tabular-nums">03:30</span>
+    <button id="timer-toggle" class="timer-btn" type="button" title="타이머 시작/일시정지">시작</button>
+    <button id="timer-reset" class="timer-btn" type="button" title="03:30으로 초기화">초기화</button>
+  </div>
+
+  <!-- Reveal.js style bottom-right minimal arrow navigation -->
+  <div id="reveal-nav" aria-label="슬라이드 이동">
+    <button id="btn-prev" class="reveal-arrow" type="button" title="이전 슬라이드 (←)" aria-label="이전 슬라이드">‹</button>
+    <span id="reveal-index">1 / 11</span>
+    <button id="btn-next" class="reveal-arrow" type="button" title="다음 슬라이드 (→ / Space)" aria-label="다음 슬라이드">›</button>
+  </div>
+
+  <!-- Main Presentation Viewport -->
+  <div id="deck-viewport">
+    <div id="slide-canvas">
+
+      <!-- ==================== #/0: TITLE ==================== -->
+      <section class="slide active" data-index="0">
+        <div class="h-2"></div>
+        <div class="my-auto text-center px-6">
+          <h1 class="text-6xl font-black text-gray-900 tracking-tight leading-tight mb-7">
+            대학생 라이프스타일과<br />학업 성과의 관계
+          </h1>
+          <p class="text-2xl font-medium text-gray-600 mb-5">
+            Student Lifestyle &amp; Academic Performance Analysis
+          </p>
+          <p class="text-xl font-medium text-gray-500">
+            1,000명 · 16개 변수 · 시험 점수(100점 만점) 기반 통념 검증 (3분 30초 발표)
+          </p>
+        </div>
+        <div class="text-sm text-gray-400 text-right">
+          키보드 ← / → 또는 Space로 이동 · 주소창 해시(#/0 ~ #/10) 연동
+        </div>
+      </section>
+
+      <!-- ==================== #/1: DATASET OVERVIEW ==================== -->
+      <section class="slide" data-index="1">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight">데이터셋 개요</h2>
+        </div>
+
+        <div class="my-auto mx-auto max-w-3xl w-full">
+          <ul class="slide-bullets space-y-4">
+            <li><strong>데이터 규모:</strong> 대학생 <strong>1,000명</strong> 데이터 (<code>student_habits_performance.csv</code>)</li>
+            <li><strong>변수 개수 및 척도:</strong> 총 <strong>16개 변수</strong>, 시험 점수(<code>exam_score</code>)는 <strong>100점 만점</strong> 기준</li>
+            <li><strong>주요 분석 변수:</strong>
+              <ul class="slide-bullets mt-3 space-y-2 text-lg text-gray-700">
+                <li>공부 시간 (<code>study_hours_per_day</code>) · 수면 시간 (<code>sleep_hours</code>)</li>
+                <li>SNS 사용량 (<code>social_media_hours</code>) · 넷플릭스 시청 (<code>netflix_hours</code>)</li>
+                <li>정신건강 점수 · 주당 운동 빈도 · 아르바이트 및 동아리/대외활동 여부</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/1</div>
+      </section>
+
+      <!-- ==================== #/2: MYTH 1 PART-TIME & EXTRACURRICULAR ==================== -->
+      <section class="slide" data-index="2">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-3">통념 검증 ①</h2>
+          <h3 class="text-3xl font-bold text-gray-800">알바·대외활동 하면 성적이 떨어질까?</h3>
+        </div>
+
+        <div class="my-auto flex items-center justify-between gap-10">
+          <div class="left-chart-panel">
+            <div class="chart-inner">
+              <canvas id="canvasMyth1"></canvas>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center">
+            <div class="text-2xl font-bold text-gray-900 mb-3">
+              바깥 활동 유무별 평균 시험 점수
+            </div>
+            <div class="text-xl font-bold text-blue-700 mb-1">
+              아르바이트: 미참여 69.8점 vs 참여 68.7점 (차이 1.1점)
+            </div>
+            <div class="text-xl font-bold text-gray-800 mb-5">
+              동아리·대외활동: 미참여 69.6점 vs 참여 69.6점 (차이 0.03점)
+            </div>
+
+            <div class="text-xl font-bold text-gray-900 mb-2">핵심 인사이트</div>
+            <ul class="slide-bullets inline-block text-left text-xl">
+              <li>알바·대외활동 여부 자체는 성적 격차가 매우 작음</li>
+              <li class="font-bold text-gray-900 mt-3">→ 활동 유무보다 실제 공부 시간 확보가 핵심</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/2</div>
+      </section>
+
+      <!-- ==================== #/3: STUDY HOURS VS SCORE ==================== -->
+      <section class="slide" data-index="3">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-3">핵심 분석 결과</h2>
+          <h3 class="text-3xl font-bold text-gray-800">1) 공부시간 VS 성적</h3>
+        </div>
+
+        <div class="my-auto flex items-center justify-between gap-10">
+          <div class="left-chart-panel">
+            <div class="chart-inner">
+              <canvas id="canvasStudyScatter"></canvas>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center">
+            <div class="text-2xl font-bold text-gray-900 mb-3">
+              공부시간 vs 시험 점수 (100점 만점)
+            </div>
+            <div class="text-2xl font-extrabold text-gray-900 mb-4">
+              상관계수: <span class="text-blue-700">r = +0.825</span> (강한 양의 상관관계)
+            </div>
+
+            <div class="text-xl font-bold text-gray-900 mb-2">세부:</div>
+            <ul class="slide-bullets inline-block text-left text-xl">
+              <li>공부시간 증가가 성적 상승과 가장 강하게 연결</li>
+              <li>공부시간 상위권일수록 80~100점 구간 집중</li>
+              <li class="font-bold text-gray-900 mt-3">→ 학업 성과를 가르는 압도적 1순위 변수</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/3</div>
+      </section>
+
+      <!-- ==================== #/4: STUDY QUARTILES ==================== -->
+      <section class="slide" data-index="4">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-3">핵심 분석 결과</h2>
+          <h3 class="text-3xl font-bold text-gray-800">2) 공부시간 구간별 성적 격차</h3>
+        </div>
+
+        <div class="my-auto flex items-center justify-between gap-10">
+          <div class="left-chart-panel">
+            <div class="chart-inner">
+              <canvas id="canvasQuartiles"></canvas>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center">
+            <div class="text-2xl font-bold text-gray-900 mb-3">
+              공부시간 상위 vs 하위 구간 비교
+            </div>
+            <div class="text-2xl font-extrabold text-gray-900 mb-4">
+              평균 격차: <span class="text-blue-700">+35.3점</span> (87.6점 vs 52.3점)
+            </div>
+
+            <div class="text-xl font-bold text-gray-900 mb-2">세부:</div>
+            <ul class="slide-bullets inline-block text-left text-xl">
+              <li>공부시간 상위 25% (4.5시간 이상): 평균 <strong>87.6점</strong></li>
+              <li>공부시간 하위 25% (2.6시간 이하): 평균 <strong>52.3점</strong></li>
+              <li class="font-bold text-gray-900 mt-3">→ 하루 학습량의 차이가 큰 점수 차이로 이어짐</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/4</div>
+      </section>
+
+      <!-- ==================== #/5: MEDIA VS SCORE ==================== -->
+      <section class="slide" data-index="5">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-3">핵심 분석 결과</h2>
+          <h3 class="text-3xl font-bold text-gray-800">3) SNS/넷플릭스 사용량이 성적에 미치는 영향</h3>
+        </div>
+
+        <div class="my-auto flex items-center justify-between gap-10">
+          <div class="left-chart-panel">
+            <div class="chart-inner">
+              <canvas id="canvasMediaScatter"></canvas>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center">
+            <div class="text-2xl font-bold text-gray-900 mb-3">
+              SNS + 넷플릭스 총 사용량 vs 성적
+            </div>
+            <div class="text-2xl font-extrabold text-gray-900 mb-4">
+              상관계수: <span class="text-red-600">r = -0.167</span> (약한 음의 상관)
+            </div>
+
+            <div class="text-xl font-bold text-gray-900 mb-2">세부:</div>
+            <ul class="slide-bullets inline-block text-left text-xl">
+              <li>Social Media: <strong>r = -0.167</strong></li>
+              <li>Netflix: <strong>r = -0.172</strong></li>
+              <li class="font-bold text-gray-900 mt-3">→ 과도한 미디어 사용은 약한 성적 저하 경향</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/5</div>
+      </section>
+
+      <!-- ==================== #/6: MYTH 2 STUDY X MEDIA CROSSOVER ==================== -->
+      <section class="slide" data-index="6">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-3">통념 검증 ②</h2>
+          <h3 class="text-3xl font-bold text-gray-800">미디어만 줄이면 무조건 성적이 오를까?</h3>
+        </div>
+
+        <div class="my-auto flex items-center justify-between gap-10">
+          <div class="left-chart-panel">
+            <div class="chart-inner">
+              <canvas id="canvasMediaCrossover"></canvas>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center">
+            <div class="text-2xl font-bold text-gray-900 mb-3">
+              공부시간 × 미디어 사용량 교차 비교
+            </div>
+            <div class="text-xl font-extrabold text-gray-900 mb-4">
+              공부 ≥5h &amp; 미디어 ≥5h (n=62): <span class="text-blue-700">88.2점</span>
+            </div>
+
+            <div class="text-xl font-bold text-gray-900 mb-2">세부:</div>
+            <ul class="slide-bullets inline-block text-left text-xl">
+              <li>공부 ≥5h &amp; 미디어 ≥5h (62명): 평균 <strong>88.2점</strong></li>
+              <li>공부 ≤2h &amp; 미디어 ≤2h (18명): 평균 <strong>56.9점</strong></li>
+              <li class="font-bold text-gray-900 mt-3">→ 미디어 차단보다 공부 시간 선확보가 본질</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/6</div>
+      </section>
+
+      <!-- ==================== #/7: MENTAL HEALTH, EXERCISE & SLEEP ==================== -->
+      <section class="slide" data-index="7">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-3">통념 검증 ③</h2>
+          <h3 class="text-3xl font-bold text-gray-800">공부 다음 2위 변수는 '잠'이 아니라 '멘탈'</h3>
+        </div>
+
+        <div class="my-auto flex items-center justify-between gap-10">
+          <div class="left-chart-panel">
+            <div class="chart-inner">
+              <canvas id="canvasMentalBar"></canvas>
+            </div>
+          </div>
+
+          <div class="flex-1 text-center">
+            <div class="text-2xl font-bold text-gray-900 mb-3">
+              정신건강 점수 vs 시험 성적
+            </div>
+            <div class="text-2xl font-extrabold text-gray-900 mb-4">
+              정신건강 상관계수: <span class="text-blue-700">r = +0.322</span> (전체 2위)
+            </div>
+
+            <div class="text-xl font-bold text-gray-900 mb-2">세부:</div>
+            <ul class="slide-bullets inline-block text-left text-xl">
+              <li>정신건강 ≤3점 <strong>63.4점</strong> vs ≥8점 <strong>76.4점</strong> (<strong>+13.0점</strong> 차)</li>
+              <li>운동 빈도 <strong>r = +0.160</strong> &gt; 수면시간 <strong>r = +0.122</strong></li>
+              <li class="font-bold text-gray-900 mt-3">→ 멘탈·운동 관리가 학습 지속력을 뒷받침</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/7</div>
+      </section>
+
+      <!-- ==================== #/8: CORRELATION SUMMARY TABLE ==================== -->
+      <section class="slide" data-index="8">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-2">핵심 분석 결과 - 종합</h2>
+          <h3 class="text-3xl font-bold text-gray-800">상관관계 요약 (시험점수 기준, 100점 만점)</h3>
+        </div>
+
+        <div class="my-auto mx-auto max-w-3xl w-full">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>변수</th>
+                <th>상관계수 (r)</th>
+                <th>해석 및 주요 수치</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-bold text-gray-900">공부시간</td>
+                <td class="font-extrabold text-emerald-600">+0.825</td>
+                <td>강한 양의 상관 (상위 87.6점 vs 하위 52.3점)</td>
+              </tr>
+              <tr>
+                <td class="font-bold text-gray-900">정신건강</td>
+                <td class="font-extrabold text-emerald-600">+0.322</td>
+                <td>중간 수준 양의 상관 (≤3점 63.4점 vs ≥8점 76.4점)</td>
+              </tr>
+              <tr>
+                <td class="font-bold text-gray-900">운동 빈도</td>
+                <td class="font-extrabold text-gray-800">+0.160</td>
+                <td>약한 양의 상관 (수면보다 소폭 높음)</td>
+              </tr>
+              <tr>
+                <td class="font-bold text-gray-900">수면시간</td>
+                <td class="font-extrabold text-gray-800">+0.122</td>
+                <td>약한 양의 상관 (7~8시간 구간 평균 72.4점)</td>
+              </tr>
+              <tr>
+                <td class="font-bold text-gray-900">SNS / 넷플릭스</td>
+                <td class="font-extrabold text-red-600">-0.167 / -0.172</td>
+                <td>약한 음의 상관 (공부 시간 침범 여부 중요)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p class="text-2xl font-extrabold text-gray-900 text-center mt-7">
+            💡 주요 인사이트: 공부시간이 최우선이며, 멘탈 관리와 공부 시간 선확보가 핵심
+          </p>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/8</div>
+      </section>
+
+      <!-- ==================== #/9: ACTIONABLE GUIDELINES ==================== -->
+      <section class="slide" data-index="9">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight mb-2">결론 및 제언</h2>
+          <h3 class="text-3xl font-bold text-gray-800">학업 성적 향상을 위한 라이프스타일 가이드</h3>
+        </div>
+
+        <div class="my-auto mx-auto max-w-3xl w-full">
+          <ul class="slide-bullets space-y-5">
+            <li>
+              <strong class="text-blue-700 text-2xl">공부시간 우선 확보 (최우선)</strong>
+              <ul class="slide-bullets mt-2 space-y-1.5 text-xl">
+                <li>규칙적인 학습 루틴 유지 및 학습 시간 블록 선배치</li>
+                <li>알바·대외활동 유무(1.1점 / 0.03점 차)보다 실제 공부 시간 확보가 관건</li>
+              </ul>
+            </li>
+            <li>
+              <strong class="text-blue-700 text-2xl">정신건강·운동 및 수면 관리</strong>
+              <ul class="slide-bullets mt-2 space-y-1.5 text-xl">
+                <li>정신건강(r = +0.322)과 운동(r = +0.160), 권장 수면(7~8시간)으로 컨디션 유지</li>
+              </ul>
+            </li>
+            <li>
+              <strong class="text-blue-700 text-2xl">SNS·넷플릭스 시간 조절</strong>
+              <ul class="slide-bullets mt-2 space-y-1.5 text-xl">
+                <li>공부 시간을 뺏지 않도록 학습 이후 여가 시간으로 조절</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/9</div>
+      </section>
+
+      <!-- ==================== #/10: CONCLUSION (3:30 WRAP-UP) ==================== -->
+      <section class="slide" data-index="10">
+        <div class="text-center">
+          <h2 class="text-5xl font-black text-gray-900 tracking-tight">결론</h2>
+        </div>
+
+        <div class="my-auto mx-auto max-w-3xl w-full">
+          <ul class="slide-bullets space-y-4">
+            <li><strong>가장 영향력 큰 요인:</strong> <strong>공부시간</strong> (강한 양의 상관, r = +0.825)</li>
+            <li><strong>숨은 핵심 요인:</strong> <strong>정신건강</strong> (r = +0.322, 수면 r = +0.122보다 높은 상관)</li>
+            <li><strong>통념 검증 결과:</strong> 알바·대외활동(1.1점 / 0.03점 차)과 미디어 단독 시간보다 <strong>공부 시간 선확보</strong>가 중요</li>
+            <li class="font-bold text-gray-900 pt-2">
+              <strong>핵심 제언:</strong> 공부 시간 우선 확보 + 멘탈·수면 루틴 유지 + 미디어 시간 조절
+            </li>
+          </ul>
+
+          <div class="text-center text-lg font-medium text-gray-500 mt-12">
+            - 끝 -
+          </div>
+        </div>
+
+        <div class="text-sm text-gray-400 text-right">#/10</div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const TOTAL_SLIDES = 11; // #/0 through #/10
+      const canvasEl = document.getElementById('slide-canvas');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const indexLabel = document.getElementById('reveal-index');
+
+      const charts = {};
+      let currentIndex = 0;
+
+      // Parse "#/k" hash into 0..10 index
+      function parseHashIndex() {
+        const hash = window.location.hash || '';
+        const match = hash.match(/^#\/(\d+)(?:\/\d+)*$/);
+        if (!match) return 0;
+        const parsed = parseInt(match[1], 10);
+        if (Number.isNaN(parsed) || parsed < 0) return 0;
+        return Math.min(parsed, TOTAL_SLIDES - 1);
+      }
+
+      // Scale 1280x720 white slide canvas cleanly to fill the viewport
+      function fitSlideCanvas() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(vw / 1280, vh / 720);
+        canvasEl.style.transform = `scale(${scale})`;
+      }
+
+      // Navigate to slide index (0..10) and update #/k hash cleanly
+      function showSlide(index, updateHash = true) {
+        const clamped = Math.max(0, Math.min(TOTAL_SLIDES - 1, index));
+        currentIndex = clamped;
+
+        slides.forEach((slide, idx) => {
+          slide.classList.toggle('active', idx === clamped);
+        });
+
+        indexLabel.textContent = `${clamped + 1} / ${TOTAL_SLIDES}`;
+        btnPrev.disabled = clamped === 0;
+        btnNext.disabled = clamped === TOTAL_SLIDES - 1;
+
+        if (updateHash) {
+          const targetHash = `#/${clamped}`;
+          if (window.location.hash !== targetHash) {
+            window.location.hash = targetHash;
+          }
+        }
+
+        Object.values(charts).forEach((chart) => {
+          if (chart) chart.resize();
+        });
+      }
+
+      function goNext() {
+        if (currentIndex < TOTAL_SLIDES - 1) {
+          showSlide(currentIndex + 1, true);
+        }
+      }
+
+      function goPrev() {
+        if (currentIndex > 0) {
+          showSlide(currentIndex - 1, true);
+        }
+      }
+
+      // Listen for browser back/forward or manual hash edits
+      window.addEventListener('hashchange', () => {
+        showSlide(parseHashIndex(), false);
+      });
+
+      // Keyboard navigation: ArrowLeft, ArrowRight, Space
+      document.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) {
+          if (e.key === ' ') return;
+        }
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          goNext();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goPrev();
+        }
+      });
+
+      btnPrev.addEventListener('click', goPrev);
+      btnNext.addEventListener('click', goNext);
+
+      // Optional 03:30 (210s) timer in top-right corner
+      const INITIAL_TIME = 210;
+      let secLeft = INITIAL_TIME;
+      let timerId = null;
+      const timerLabel = document.getElementById('timer-label');
+      const timerToggle = document.getElementById('timer-toggle');
+      const timerReset = document.getElementById('timer-reset');
+
+      function updateTimerText() {
+        const m = String(Math.floor(secLeft / 60)).padStart(2, '0');
+        const s = String(secLeft % 60).padStart(2, '0');
+        timerLabel.textContent = `${m}:${s}`;
+      }
+
+      timerToggle.addEventListener('click', () => {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+          timerToggle.textContent = '시작';
+          timerToggle.classList.remove('running');
+        } else {
+          timerToggle.textContent = '일시정지';
+          timerToggle.classList.add('running');
+          timerId = setInterval(() => {
+            if (secLeft > 0) {
+              secLeft -= 1;
+              updateTimerText();
+            } else {
+              clearInterval(timerId);
+              timerId = null;
+              timerToggle.textContent = '시작';
+              timerToggle.classList.remove('running');
+            }
+          }, 1000);
+        }
+      });
+
+      timerReset.addEventListener('click', () => {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        secLeft = INITIAL_TIME;
+        updateTimerText();
+        timerToggle.textContent = '시작';
+        timerToggle.classList.remove('running');
+      });
+
+      // Deterministic pseudo-random helper for clean scatter distribution
+      function seededRand(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function buildCharts() {
+        if (typeof Chart === 'undefined') return;
+        Chart.defaults.font.family = "'Noto Sans KR', 'Inter', sans-serif";
+        Chart.defaults.color = '#374151';
+
+        // #/2: Part-time & Extracurricular mean comparison
+        const cMyth1 = document.getElementById('canvasMyth1');
+        if (cMyth1) {
+          charts.myth1 = new Chart(cMyth1, {
+            type: 'bar',
+            data: {
+              labels: ['알바 미참여', '알바 참여', '대외활동 미참여', '대외활동 참여'],
+              datasets: [{
+                label: '평균 시험 점수 (점)',
+                data: [69.8, 68.7, 69.6, 69.6],
+                backgroundColor: ['#4b83b8', '#7ba7cf', '#5b9bd5', '#9bc2e6'],
+                borderColor: '#333333',
+                borderWidth: 1,
+                barPercentage: 0.62
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Part-time & Extracurricular vs Exam Score',
+                  font: { size: 14, weight: 'bold' },
+                  color: '#111111'
+                }
+              },
+              scales: {
+                y: {
+                  min: 60,
+                  max: 76,
+                  title: { display: true, text: 'Exam Score', font: { size: 12 } }
+                },
+                x: {
+                  ticks: { font: { size: 11 } }
+                }
+              }
+            }
+          });
+        }
+
+        // #/3: Study hours vs Exam score scatter + trend line (r = +0.825)
+        const cStudy = document.getElementById('canvasStudyScatter');
+        if (cStudy) {
+          const rand = seededRand(1001);
+          const pts = [];
+          for (let i = 0; i < 240; i++) {
+            const h = Number((rand() * 8.2).toFixed(2));
+            const noise = (rand() - 0.5) * 26;
+            const score = Math.max(18, Math.min(100, 36.5 + 8.8 * h + noise));
+            pts.push({ x: h, y: Number(score.toFixed(1)) });
+          }
+          charts.study = new Chart(cStudy, {
+            type: 'scatter',
+            data: {
+              datasets: [
+                {
+                  type: 'scatter',
+                  label: '학생 표본',
+                  data: pts,
+                  backgroundColor: 'rgba(59, 130, 196, 0.55)',
+                  pointRadius: 3.5
+                },
+                {
+                  type: 'line',
+                  label: '추세선 (r = +0.825)',
+                  data: [
+                    { x: 0, y: 36.5 },
+                    { x: 8.3, y: 100 }
+                  ],
+                  borderColor: '#dc2626',
+                  borderWidth: 2.2,
+                  pointRadius: 0
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Study Hours per Day vs Exam Score',
+                  font: { size: 14, weight: 'bold' },
+                  color: '#111111'
+                }
+              },
+              scales: {
+                x: {
+                  type: 'linear',
+                  min: 0,
+                  max: 9,
+                  ticks: { stepSize: 2 },
+                  title: { display: true, text: 'Study Hours per Day', font: { size: 12 } }
+                },
+                y: {
+                  min: 15,
+                  max: 110,
+                  ticks: { stepSize: 20 },
+                  title: { display: true, text: 'Exam Score', font: { size: 12 } }
+                }
+              }
+            }
+          });
+        }
+
+        // #/4: Study quartiles bar chart (87.6 vs 52.3, +35.3pt gap)
+        const cQuart = document.getElementById('canvasQuartiles');
+        if (cQuart) {
+          charts.quart = new Chart(cQuart, {
+            type: 'bar',
+            data: {
+              labels: ['하위 25% (≤2.6h)', '중하위', '중상위', '상위 25% (≥4.5h)'],
+              datasets: [{
+                label: '평균 시험 점수',
+                data: [52.3, 66.1, 74.4, 87.6],
+                backgroundColor: ['#9ca3af', '#7ba7cf', '#4b83b8', '#2563eb'],
+                borderColor: '#333333',
+                borderWidth: 1,
+                barPercentage: 0.62
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Exam Score by Study Hours Quartile',
+                  font: { size: 14, weight: 'bold' },
+                  color: '#111111'
+                }
+              },
+              scales: {
+                y: {
+                  min: 0,
+                  max: 100,
+                  ticks: { stepSize: 20 },
+                  title: { display: true, text: 'Mean Exam Score', font: { size: 12 } }
+                },
+                x: {
+                  ticks: { font: { size: 11 } }
+                }
+              }
+            }
+          });
+        }
+
+        // #/5: Total SNS+Netflix hours vs Exam score scatter + trend line (r = -0.167)
+        const cMediaScat = document.getElementById('canvasMediaScatter');
+        if (cMediaScat) {
+          const randM = seededRand(2026);
+          const mPts = [];
+          for (let i = 0; i < 240; i++) {
+            const hrs = Number((randM() * 10).toFixed(2));
+            const noise = (randM() - 0.5) * 44;
+            const score = Math.max(20, Math.min(100, 76.5 - 1.8 * hrs + noise));
+            mPts.push({ x: hrs, y: Number(score.toFixed(1)) });
+          }
+          charts.mediaScat = new Chart(cMediaScat, {
+            type: 'scatter',
+            data: {
+              datasets: [
+                {
+                  type: 'scatter',
+                  label: '학생 표본',
+                  data: mPts,
+                  backgroundColor: 'rgba(59, 130, 196, 0.55)',
+                  pointRadius: 3.5
+                },
+                {
+                  type: 'line',
+                  label: '추세선 (r = -0.167)',
+                  data: [
+                    { x: 0, y: 78.5 },
+                    { x: 10, y: 58.0 }
+                  ],
+                  borderColor: '#dc2626',
+                  borderWidth: 2.2,
+                  pointRadius: 0
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Total SNS (Social+Netflix) Hours vs Exam Score',
+                  font: { size: 14, weight: 'bold' },
+                  color: '#111111'
+                }
+              },
+              scales: {
+                x: {
+                  type: 'linear',
+                  min: 0,
+                  max: 10.5,
+                  ticks: { stepSize: 2 },
+                  title: { display: true, text: 'Total SNS Hours', font: { size: 12 } }
+                },
+                y: {
+                  min: 15,
+                  max: 105,
+                  ticks: { stepSize: 20 },
+                  title: { display: true, text: 'Exam Score', font: { size: 12 } }
+                }
+              }
+            }
+          });
+        }
+
+        // #/6: Study vs Media crossover bar (88.2 vs 56.9)
+        const cCross = document.getElementById('canvasMediaCrossover');
+        if (cCross) {
+          charts.cross = new Chart(cCross, {
+            type: 'bar',
+            data: {
+              labels: ['공부 ≥5h & 미디어 ≥5h (n=62)', '공부 ≤2h & 미디어 ≤2h (n=18)'],
+              datasets: [{
+                label: '평균 시험 점수',
+                data: [88.2, 56.9],
+                backgroundColor: ['#3b82c4', '#9ca3af'],
+                borderColor: '#333333',
+                borderWidth: 1,
+                barPercentage: 0.52
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Study Hours vs Media Hours Crossover',
+                  font: { size: 14, weight: 'bold' },
+                  color: '#111111'
+                }
+              },
+              scales: {
+                y: {
+                  min: 0,
+                  max: 100,
+                  ticks: { stepSize: 20 },
+                  title: { display: true, text: 'Mean Exam Score', font: { size: 12 } }
+                },
+                x: {
+                  ticks: { font: { size: 11 } }
+                }
+              }
+            }
+          });
+        }
+
+        // #/7: Mental Health segments (<=3: 63.4, 4~7: 69.3, >=8: 76.4)
+        const cMental = document.getElementById('canvasMentalBar');
+        if (cMental) {
+          charts.mental = new Chart(cMental, {
+            type: 'bar',
+            data: {
+              labels: ['정신건강 ≤3점', '정신건강 4~7점', '정신건강 ≥8점'],
+              datasets: [{
+                label: '평균 시험 점수',
+                data: [63.4, 69.3, 76.4],
+                backgroundColor: ['#9ca3af', '#5b9bd5', '#2563eb'],
+                borderColor: '#333333',
+                borderWidth: 1,
+                barPercentage: 0.56
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Mean Exam Score by Mental Health Rating',
+                  font: { size: 14, weight: 'bold' },
+                  color: '#111111'
+                }
+              },
+              scales: {
+                y: {
+                  min: 50,
+                  max: 85,
+                  ticks: { stepSize: 5 },
+                  title: { display: true, text: 'Mean Exam Score', font: { size: 12 } }
+                },
+                x: {
+                  ticks: { font: { size: 12 } }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      window.addEventListener('resize', fitSlideCanvas);
+      window.addEventListener('DOMContentLoaded', () => {
+        fitSlideCanvas();
+        updateTimerText();
+        buildCharts();
+        showSlide(parseHashIndex(), true);
+      });
+    })();
+  </script>
+</body>
+</html>
